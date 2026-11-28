@@ -1,0 +1,20 @@
+{
+  "id": "admin.html",
+  "name": "R•CODE CMS",
+  "short_name": "R•CODE CMS",
+  "description": "Dashboard admin R•CODE untuk mengelola Code Library, Prompt Library, dan gambar situs.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "admin.html?source=pwa",
+  "scope": "admin.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121a19",
+  "theme_color": "#dff3ef",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "assets/icons/admin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/admin-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,7 +1,7 @@
 /* R•CODE CMS — service worker (hanya untuk /admin.html)
    - Network-first: perubahan admin selalu terambil jika online, cache hanya cadangan.
    - Hanya permintaan same-origin. API (workers.dev) dan Google Fonts TIDAK disentuh/di-cache. */
-const VERSION = 'rcode-admin-v1';
+const VERSION = 'rcode-admin-v2';
 const SHELL = [
   'admin.html',
   'admin.webmanifest',
@@ -12,8 +12,8 @@ const SHELL = [
   'assets/admin-neu.js?v=1',
   'assets/admin-cms.js?v=4',
   'assets/admin-pwa.js?v=1',
-  'assets/admin-icons/admin-192.png',
-  'assets/admin-icons/admin-512.png'
+  'assets/icons/admin-192.png',
+  'assets/icons/admin-512.png'
 ];
 
 self.addEventListener('install', (e) => {

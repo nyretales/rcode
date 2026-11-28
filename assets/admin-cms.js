@@ -8,7 +8,16 @@
 (() => {
 const API = 'https://rcode-cms-api.nyretales.workers.dev';
 const $ = s => document.querySelector(s);
-const state = { token: sessionStorage.getItem('rcode_cms_token') || '', catalog: 'code', data: { code: [], prompt: [] }, site: {}, selected: null, newRef: null, dirty: false, media: [], siteSlot: null };
+const TOKEN_KEY = 'rcode_cms_token';
+const isInstalledApp = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+// Tab browser biasa: token hanya hidup selama tab terbuka (sessionStorage).
+// Aplikasi terpasang (PWA): token disimpan di perangkat ini agar tidak perlu login tiap membuka ikon.
+const tokenStore = {
+  get() { try { return (isInstalledApp() && localStorage.getItem(TOKEN_KEY)) || sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } },
+  set(t) { try { (isInstalledApp() ? localStorage : sessionStorage).setItem(TOKEN_KEY, t); } catch {} },
+  clear() { try { sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(TOKEN_KEY); } catch {} }
+};
+const state = { token: tokenStore.get(), catalog: 'code', data: { code: [], prompt: [] }, site: {}, selected: null, newRef: null, dirty: false, media: [], siteSlot: null };
 const paths = { code: 'data/code-library.json', prompt: 'data/prompt-library.json' };
 const titles = { code: 'Code Library', prompt: 'Prompt Library' };
 const labels = { code: 'Koleksi komponen dan source code HTML, CSS, serta JavaScript.', prompt: 'Setiap kartu berisi satu prompt dan (opsional) satu gambar contoh hasil.' };
@@ -45,8 +54,8 @@ async function api(path, { method = 'GET', body = null, auth = true } = {}) {
 }
 function showLogin() { $('#loginView').classList.remove('hidden'); $('#dashboard').classList.add('hidden'); $('#logoutBtn').classList.add('hidden'); }
 function showDashboard() { $('#loginView').classList.add('hidden'); $('#dashboard').classList.remove('hidden'); $('#logoutBtn').classList.remove('hidden'); }
-async function login(password) { const d = await api('/api/auth/login', { method: 'POST', body: { password }, auth: false }); state.token = d.token; sessionStorage.setItem('rcode_cms_token', state.token); showDashboard(); await loadAll(); }
-async function logout() { try { await api('/api/auth/logout', { method: 'POST' }); } catch {} state.token = ''; sessionStorage.removeItem('rcode_cms_token'); state.data = { code: [], prompt: [] }; showLogin(); setConnection(true, 'API online'); }
+async function login(password) { const d = await api('/api/auth/login', { method: 'POST', body: { password }, auth: false }); state.token = d.token; tokenStore.set(state.token); showDashboard(); await loadAll(); }
+async function logout() { try { await api('/api/auth/logout', { method: 'POST' }); } catch {} state.token = ''; tokenStore.clear(); state.data = { code: [], prompt: [] }; showLogin(); setConnection(true, 'API online'); }
 async function loadCatalog(t) { const d = await api('/api/github/read?path=' + encodeURIComponent(paths[t])); if (d.type !== 'file') throw Error(`File ${paths[t]} tidak ditemukan`); const a = JSON.parse(d.content); if (!Array.isArray(a)) throw Error('Format katalog tidak valid'); state.data[t] = a; }
 async function loadSite() { try { const d = await api('/api/github/read?path=data/site-media.json'); const m = JSON.parse(d.content); state.site = m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch { state.site = {}; } }
 async function loadAll() {
@@ -312,6 +321,13 @@ $('#mediaFiles').onchange = async e => {
 window.addEventListener('beforeunload', e => { if (state.dirty) { e.preventDefault(); e.returnValue = ''; } });
 (async () => {
   try { const h = await api('/api/health', { auth: false }); setConnection(!!h.success, 'API online'); } catch { setConnection(false, 'API tidak terjangkau'); }
-  if (state.token) { try { showDashboard(); await loadAll(); } catch { state.token = ''; sessionStorage.removeItem('rcode_cms_token'); showLogin(); $('#loginMessage').textContent = 'Sesi berakhir. Silakan login kembali.'; } } else showLogin();
+  if (state.token) {
+    try { showDashboard(); await loadAll(); }
+    catch (e) {
+      const authFail = e && (e.status === 401 || e.status === 403 || /token|sesi|session|unauthor|expired|login/i.test(e.message || ''));
+      if (authFail) { state.token = ''; tokenStore.clear(); showLogin(); $('#loginMessage').textContent = 'Sesi berakhir. Silakan login kembali.'; }
+      // selain itu (mis. koneksi putus) token dipertahankan; tekan "Refresh data" saat koneksi pulih
+    }
+  } else showLogin();
 })();
 })();

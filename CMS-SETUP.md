@@ -28,3 +28,11 @@ Sign in with the existing `ADMIN_PASSWORD` secret. The session token is held in 
 
 ## Safety
 The admin page is not linked from public navigation and is marked noindex, but the real protection is server-side authentication. Do not share the admin password or Worker secrets. The CMS currently has a single admin password; add rate limiting before treating it as hardened for production.
+
+
+## Admin sebagai aplikasi (PWA)
+`admin.html` bisa dipasang sebagai aplikasi desktop/HP. Hanya halaman admin yang bisa dipasang; situs publik tidak terpengaruh.
+- File PWA: `admin.webmanifest`, `admin-sw.js`, `assets/admin-pwa.js`, `assets/admin-icons/`.
+- Pasang: buka `/admin.html` di Chrome/Edge → klik tombol **Pasang aplikasi** di pojok kanan atas (atau ikon pasang di address bar). Di Android: menu ⋮ → Instal aplikasi. Di iPhone: Share → Add to Home Screen.
+- Login: di tab browser biasa token tetap di `sessionStorage`. Di aplikasi terpasang token disimpan di `localStorage` perangkat itu, jadi tidak perlu login setiap membuka ikon. Tombol **Keluar** menghapus token.
+- Setelah mengubah `admin-cms.js` / CSS admin, naikkan nomor `VERSION` di `admin-sw.js` dan angka `?v=` di `admin.html`.

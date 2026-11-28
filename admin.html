@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#dff3ef">
+<link rel="manifest" href="admin.webmanifest"><link rel="apple-touch-icon" href="assets/admin-icons/admin-192.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="R•CODE CMS">
 <title>R•CODE CMS — Admin</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Inter:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -16,7 +18,7 @@
 <main class="shell">
   <header class="topbar">
     <a class="brand" href="index.html">R<span>•</span>CODE <small>CMS</small></a>
-    <div class="top-actions"><span id="connection" class="status" role="status" aria-live="polite"><i></i> Memeriksa koneksi</span><button id="logoutBtn" class="btn ghost hidden">Keluar</button></div>
+    <div class="top-actions"><button id="installBtn" class="btn ghost hidden" type="button" title="Pasang R•CODE CMS sebagai aplikasi">⤓ Pasang aplikasi</button><span id="connection" class="status" role="status" aria-live="polite"><i></i> Memeriksa koneksi</span><button id="logoutBtn" class="btn ghost hidden">Keluar</button></div>
   </header>
 
   <section id="loginView" class="login-wrap">
@@ -135,5 +137,6 @@
     <footer>R•CODE CMS <span>·</span> Changes are committed to the private repository.</footer>
   </section>
 </main>
-<script src="assets/admin-cms.js?v=3"></script>
+<script src="assets/admin-cms.js?v=4"></script>
+<script src="assets/admin-pwa.js?v=1"></script>
 </body></html>

@@ -1,7 +1,7 @@
 /* R•CODE CMS — service worker (hanya untuk /admin.html)
    - Network-first: perubahan admin selalu terambil jika online, cache hanya cadangan.
    - Hanya permintaan same-origin. API (workers.dev) dan Google Fonts TIDAK disentuh/di-cache. */
-const VERSION = 'rcode-admin-v2';
+const VERSION = 'rcode-admin-v3';
 const SHELL = [
   'admin.html',
   'admin.webmanifest',

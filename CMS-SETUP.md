@@ -36,3 +36,10 @@ The admin page is not linked from public navigation and is marked noindex, but t
 - Pasang: buka `/admin.html` di Chrome/Edge → klik tombol **Pasang aplikasi** di pojok kanan atas (atau ikon pasang di address bar). Di Android: menu ⋮ → Instal aplikasi. Di iPhone: Share → Add to Home Screen.
 - Login: di tab browser biasa token tetap di `sessionStorage`. Di aplikasi terpasang token disimpan di `localStorage` perangkat itu, jadi tidak perlu login setiap membuka ikon. Tombol **Keluar** menghapus token.
 - Setelah mengubah `admin-cms.js` / CSS admin, naikkan nomor `VERSION` di `admin-sw.js` dan angka `?v=` di `admin.html`.
+
+## Kategori multi-pilih (V1.7)
+- Setiap item kini punya `categories` (array, boleh lebih dari 1; yang pertama = kategori utama). Field `category` tetap diisi dengan kategori utama agar kompatibel dengan data/Worker lama. Item lama yang hanya punya `category` tetap terbaca.
+- Admin: kategori dipilih lewat chip (ketuk untuk pilih/batal), kategori baru ditambah lewat kolom "Kategori baru" + Enter/Tambah. Minimal 1 kategori.
+- Halaman publik: filter kategori mencocokkan item jika salah satu kategorinya sama; kartu menampilkan maksimal 2 kategori (+N).
+- Merapikan item lama: di daftar konten tekan **✦ Rapikan kategori**. Sistem menyarankan kategori tambahan berdasarkan judul, deskripsi, isi kode/prompt. Kategori lama dipertahankan, saran baru bergaris putus-putus, semua bisa dibatalkan sebelum **Terapkan & simpan** (memakai alur "Terapkan seluruh katalog", ada konfirmasi dan riwayat untuk pemulihan).
+- Setelah deploy: naikkan cache admin (sudah: `admin-sw.js` v3, `?v=` css 4 / js 5). Pastikan Worker `/api/github/item` tidak membuang field `categories`; cek dengan menyimpan satu item lalu Refresh data.

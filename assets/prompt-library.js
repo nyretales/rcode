@@ -7,6 +7,8 @@ let activeCategory = 'All', searchTerm = '', shown = PAGE_SIZE, items = [];
 
 const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cleanTitle = t => String(t || '').replace(/^\d+\.\d+\s*/, '');
+const catsOf = x => { const a = Array.isArray(x.categories) ? x.categories.map(v => String(v || '').trim()).filter(Boolean) : []; return a.length ? [...new Set(a)] : (x.category ? [x.category] : []); };
+const catLabel = x => { const c = catsOf(x); return c.slice(0, 2).join(' · ') + (c.length > 2 ? ` +${c.length - 2}` : ''); };
 const isNew = x => x.createdAt && Date.now() - Date.parse(x.createdAt) < 14 * 864e5;
 const newestFirst = a => a.map((x, i) => ({ x, i })).sort((p, q) => (Date.parse(q.x.createdAt) || 0) - (Date.parse(p.x.createdAt) || 0) || p.i - q.i).map(o => o.x);
 const imageOf = x => x.thumbnail || (x.images && x.images[0]) || (x.prompts && x.prompts[0] && x.prompts[0].image) || '';
@@ -48,7 +50,7 @@ function setCategory(c) {
   render();
 }
 function buildFilters() {
-  const cats = ['All', ...new Set(items.map(x => x.category))];
+  const cats = ['All', ...new Set(items.flatMap(catsOf))];
   $('#filters').innerHTML = cats.map(c => `<button class="lib-filter" data-cat="${esc(c)}" aria-pressed="${c === 'All'}">${esc(c)}</button>`).join('');
   $('#filters').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) setCategory(b.dataset.cat); });
   const sel = document.createElement('select');
@@ -59,7 +61,7 @@ function buildFilters() {
 }
 
 function render() {
-  const list = items.filter(x => (activeCategory === 'All' || x.category === activeCategory) && `${x.title} ${x.category} ${x.summary}`.toLowerCase().includes(searchTerm));
+  const list = items.filter(x => (activeCategory === 'All' || catsOf(x).includes(activeCategory)) && `${x.title} ${catsOf(x).join(' ')} ${x.summary}`.toLowerCase().includes(searchTerm));
   const page = list.slice(0, shown);
   const total = items.reduce((n, x) => n + ((x.prompts || []).length || 1), 0);
   $('#count').textContent = `${list.length} koleksi · ${total.toLocaleString('id-ID')} prompt`;
@@ -74,21 +76,21 @@ function card(x) {
   const img = imageOf(x), n = (x.prompts || []).length;
   const art = img
     ? `<div class="lib-prompt-art has-img"><img src="${esc(img)}" alt="Contoh hasil: ${esc(x.title)}" loading="lazy">${isNew(x) ? '<span class="lib-badge-new">BARU</span>' : ''}</div>`
-    : `<div class="lib-prompt-art"><span>${esc((x.category || '').toUpperCase())} / FREE PROMPTS</span>${isNew(x) ? '<span class="lib-badge-new">BARU</span>' : ''}</div>`;
+    : `<div class="lib-prompt-art"><span>${esc((catsOf(x)[0] || '').toUpperCase())} / FREE PROMPTS</span>${isNew(x) ? '<span class="lib-badge-new">BARU</span>' : ''}</div>`;
   const summary = String(x.summary || '').slice(0, 170);
-  return `<article class="lib-card">${art}<div class="lib-card-body"><div class="lib-meta"><span>${esc(x.category)}</span><span>${n > 1 ? n + ' PROMPTS' : n === 1 ? '1 PROMPT' : 'FULL COLLECTION'}</span></div><h2>${esc(cleanTitle(x.title))}</h2><p>${esc(summary)}${String(x.summary || '').length > 170 ? '…' : ''}</p><div class="lib-card-actions"><button class="lib-btn" data-open="${esc(x.id)}">${n > 1 ? 'Open collection' : 'Lihat prompt'} ↗</button><button class="lib-btn secondary" data-copy-collection="${esc(x.id)}">${n > 1 ? 'Copy all' : 'Copy prompt'}</button></div></div></article>`;
+  return `<article class="lib-card">${art}<div class="lib-card-body"><div class="lib-meta"><span>${esc(catLabel(x))}</span><span>${n > 1 ? n + ' PROMPTS' : n === 1 ? '1 PROMPT' : 'FULL COLLECTION'}</span></div><h2>${esc(cleanTitle(x.title))}</h2><p>${esc(summary)}${String(x.summary || '').length > 170 ? '…' : ''}</p><div class="lib-card-actions"><button class="lib-btn" data-open="${esc(x.id)}">${n > 1 ? 'Open collection' : 'Lihat prompt'} ↗</button><button class="lib-btn secondary" data-copy-collection="${esc(x.id)}">${n > 1 ? 'Copy all' : 'Copy prompt'}</button></div></div></article>`;
 }
 
 function showPrompts(id) {
   const x = items.find(i => i.id === id); if (!x) return;
   const u = new URL(location.href); u.searchParams.set('item', id); history.replaceState(null, '', u);
   const prompts = x.prompts || [], img = imageOf(x), multi = prompts.length > 1;
-  $('#modalCat').textContent = x.category;
+  $('#modalCat').textContent = catsOf(x).join(' · ');
   $('#modalTitle').textContent = cleanTitle(x.title);
   $('#modalDesc').textContent = multi ? `${prompts.length} prompt siap disalin · Sumber: ${x.source || 'Koleksi prompt'}` : 'Salin prompt, lalu tempel ke alat AI pilihanmu.';
   const figure = img ? `<figure class="lib-figure"><img src="${esc(img)}" alt="Contoh hasil: ${esc(x.title)}"><figcaption>Contoh hasil generate</figcaption></figure>` : '';
   const cards = prompts.length
-    ? prompts.map((p, i) => `<article class="lib-prompt-item"><div class="lib-meta"><span>PROMPT ${String(i + 1).padStart(3, '0')}</span><span>${esc(x.category)}</span></div><h3>${esc(p.title)}</h3><p>${esc(p.text)}</p><button class="lib-btn" data-copy-prompt="${i}">Copy prompt ↗</button></article>`).join('')
+    ? prompts.map((p, i) => `<article class="lib-prompt-item"><div class="lib-meta"><span>PROMPT ${String(i + 1).padStart(3, '0')}</span><span>${esc(catLabel(x))}</span></div><h3>${esc(p.title)}</h3><p>${esc(p.text)}</p><button class="lib-btn" data-copy-prompt="${i}">Copy prompt ↗</button></article>`).join('')
     : `<article class="lib-prompt-item" style="grid-column:1/-1"><h3>Full collection</h3><p>${esc(x.raw)}</p><button class="lib-btn" id="copyRaw">Copy full collection</button></article>`;
   const tools = `<div class="lib-toolbar">${multi ? '<input class="lib-detail-search" id="promptSearch" placeholder="Cari prompt di koleksi ini…" style="max-width:480px;margin:0">' : '<span></span>'}<span class="lib-toolbar-btns"><button class="lib-btn secondary" id="copyLink">Salin tautan</button>${multi ? '<button class="lib-btn secondary" id="copyCollection">Copy entire collection</button>' : ''}</span></div>`;
   $('#modalContent').innerHTML = tools + (multi || !img ? figure + `<div class="lib-prompt-list${multi ? '' : ' single'}" id="promptList">${cards}</div>` : `<div class="lib-split">${figure}<div class="lib-prompt-list single" id="promptList">${cards}</div></div>`);

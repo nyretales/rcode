@@ -256,3 +256,17 @@ footer span{color:var(--tosca-600)}
 .hist-row small{display:block;color:var(--clay-text-muted);font:11px 'Space Mono',monospace}
 .hist-row span{font-size:13px;overflow-wrap:anywhere}
 .hist-row .btn{min-height:38px;padding:0 14px;font-size:12px;flex:0 0 auto}
+
+/* Kategori multi-pilih */
+.cat-field{display:flex;flex-direction:column;gap:10px}
+.cat-label{color:var(--navy-900);font:700 12px/1.5 'Space Mono',monospace;letter-spacing:.04em;text-transform:uppercase}
+.cat-label small{font-weight:400;text-transform:none;letter-spacing:0;color:var(--clay-text-muted)}
+.cat-chips{display:flex;flex-wrap:wrap;gap:8px}
+.cat-chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.85);border-radius:var(--r-pill);background:linear-gradient(145deg,var(--tosca-100),var(--tosca-200));color:var(--navy-900);font:600 13px Inter,sans-serif;cursor:pointer}
+.cat-chip.on{background:linear-gradient(150deg,var(--navy-600),var(--navy-800));color:#fff;border-color:rgba(255,255,255,.18)}
+.cat-chip.new{outline:2px dashed #2a7c75;outline-offset:2px}
+.cat-chip i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.22);font:700 11px 'Space Mono',monospace;font-style:normal}
+.cat-add{display:flex;gap:8px}.cat-add input{flex:1;min-width:0}
+.ac-list{max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:12px;margin:12px 0}
+.ac-row{padding:12px;border-radius:var(--r-md);background:rgba(255,255,255,.55)}
+.ac-row b{display:block;margin-bottom:8px;font:700 13px Inter,sans-serif;color:var(--navy-900)}

@@ -17,7 +17,7 @@ const tokenStore = {
   set(t) { try { (isInstalledApp() ? localStorage : sessionStorage).setItem(TOKEN_KEY, t); } catch {} },
   clear() { try { sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(TOKEN_KEY); } catch {} }
 };
-const state = { token: tokenStore.get(), catalog: 'code', data: { code: [], prompt: [] }, site: {}, selected: null, newRef: null, dirty: false, media: [], siteSlot: null };
+const state = { token: tokenStore.get(), catalog: 'code', data: { code: [], prompt: [] }, site: {}, selected: null, newRef: null, dirty: false, media: [], siteSlot: null, cats: [] };
 const paths = { code: 'data/code-library.json', prompt: 'data/prompt-library.json' };
 const titles = { code: 'Code Library', prompt: 'Prompt Library' };
 const labels = { code: 'Koleksi komponen dan source code HTML, CSS, serta JavaScript.', prompt: 'Setiap kartu berisi satu prompt dan (opsional) satu gambar contoh hasil.' };
@@ -65,6 +65,8 @@ async function loadAll() {
 }
 function current() { return state.data[state.catalog] || []; }
 function titleOf(x) { return x.title || x.name || '(Tanpa judul)'; }
+// Kategori item: array `categories` (boleh >1; yang pertama = utama). Item lama yang hanya punya `category` tetap terbaca.
+const catsOf = x => { const a = Array.isArray(x && x.categories) ? x.categories.map(v => String(v || '').trim()).filter(Boolean) : []; return a.length ? [...new Set(a)] : (x && x.category ? [String(x.category).trim()].filter(Boolean) : []); };
 function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function renderCounts() {
   $('#codeCount').textContent = state.data.code.length; $('#promptCount').textContent = state.data.prompt.length;
@@ -75,20 +77,24 @@ function renderCounts() {
 function renderList() {
   if (state.catalog === 'site') return;
   const q = $('#searchInput').value.trim().toLowerCase();
-  const items = current().map((x, i) => ({ x, i })).filter(({ x }) => `${x.title || ''} ${x.category || ''} ${x.id || ''}`.toLowerCase().includes(q));
+  const items = current().map((x, i) => ({ x, i })).filter(({ x }) => `${x.title || ''} ${catsOf(x).join(' ')} ${x.id || ''}`.toLowerCase().includes(q));
   $('#visibleCount').textContent = `${items.length} / ${current().length} item`; $('#listCountLabel').textContent = `${current().length} item`;
-  $('#itemList').innerHTML = items.length ? items.map(({ x, i }) => `<button class="item-row ${state.selected === i ? 'active' : ''}" data-index="${i}"><b>${esc(titleOf(x))}</b><small>${esc(x.category || 'Tanpa kategori')} · ${esc(x.id || 'item baru (belum disimpan)')}</small></button>`).join('') : '<div class="empty">Tidak ada item yang cocok.</div>';
+  $('#itemList').innerHTML = items.length ? items.map(({ x, i }) => `<button class="item-row ${state.selected === i ? 'active' : ''}" data-index="${i}"><b>${esc(titleOf(x))}</b><small>${esc(catsOf(x).join(' · ') || 'Tanpa kategori')} · ${esc(x.id || 'item baru (belum disimpan)')}</small></button>`).join('') : '<div class="empty">Tidak ada item yang cocok.</div>';
   document.querySelectorAll('[data-index]').forEach(b => b.addEventListener('click', () => selectItem(+b.dataset.index)));
 }
 function dirty() { state.dirty = true; $('#dirtyState').textContent = 'Belum disimpan'; $('#dirtyState').classList.add('dirty'); }
 function clean(text = 'Tersimpan') { state.dirty = false; $('#dirtyState').textContent = text; $('#dirtyState').classList.remove('dirty'); }
-function categoryNames() { return [...new Set(current().map(x => x.category).filter(Boolean))].sort((a, b) => a.localeCompare(b)); }
-function populateCategories(selected = '') {
-  const sel = $('#fCategorySelect');
-  sel.innerHTML = '<option value="">Pilih kategori</option>' + categoryNames().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') + '<option value="__new__">＋ Buat kategori baru</option>';
-  if (selected && !categoryNames().includes(selected)) { sel.value = '__new__'; $('#newCategoryWrap').classList.remove('hidden'); $('#fNewCategory').value = selected; } else sel.value = selected || '';
+function categoryNames() { return [...new Set(current().flatMap(catsOf))].sort((a, b) => a.localeCompare(b)); }
+function canonCat(name) { const n = String(name || '').replace(/\s+/g, ' ').trim(); if (!n) return ''; return categoryNames().concat(state.cats).find(c => c.toLowerCase() === n.toLowerCase()) || n; }
+function renderCatChips() {
+  const names = [...new Set([...categoryNames(), ...state.cats])].sort((a, b) => a.localeCompare(b));
+  $('#catChips').innerHTML = names.map(c => { const k = state.cats.indexOf(c); return `<button type="button" class="cat-chip ${k >= 0 ? 'on' : ''}" data-cat="${esc(c)}" aria-pressed="${k >= 0}">${k >= 0 ? `<i>${k + 1}</i>` : ''}${esc(c)}</button>`; }).join('') || '<span class="editor-tip">Belum ada kategori. Tambahkan di bawah.</span>';
+  $('#catNote').textContent = state.cats.length ? `${state.cats.length} kategori dipilih. Kategori utama: ${state.cats[0]}. Ketuk lagi untuk membatalkan.` : 'Belum ada kategori dipilih. Pilih minimal 1.';
 }
-function selectedCategory() { return $('#fCategorySelect').value === '__new__' ? $('#fNewCategory').value.trim() : $('#fCategorySelect').value; }
+function populateCategories(selected = []) { state.cats = [...selected]; $('#fNewCategory').value = ''; renderCatChips(); }
+function toggleCat(c) { const k = state.cats.indexOf(c); if (k >= 0) state.cats.splice(k, 1); else state.cats.push(c); renderCatChips(); dirty(); }
+function addCatFromInput() { const c = canonCat($('#fNewCategory').value); if (!c) return; if (!state.cats.includes(c)) state.cats.push(c); $('#fNewCategory').value = ''; renderCatChips(); dirty(); }
+function selectedCategories() { const pending = canonCat($('#fNewCategory').value), a = [...state.cats]; if (pending && !a.includes(pending)) a.push(pending); return a; }
 function slug(s) { return String(s || 'item').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'item'; }
 function makeUniqueId(title) { const base = slug(title); let id = base, n = 2; const ids = new Set(current().filter((x, i) => i !== state.selected).map(x => x.id)); while (ids.has(id)) id = base + '-' + n++; return id; }
 
@@ -125,7 +131,7 @@ function selectItem(i) {
   state.selected = i; const x = current()[i]; state.media = Array.isArray(x.images) ? [...x.images] : x.thumbnail ? [x.thumbnail] : (x.prompts && x.prompts[0] && x.prompts[0].image ? [x.prompts[0].image] : []);
   $('#editorEmpty').classList.add('hidden'); $('#editorArea').classList.remove('hidden'); $('#editorTitle').textContent = titleOf(x);
   $('#fId').value = x.id || ''; $('#fTitle').value = x.title || '';
-  populateCategories(x.category || ''); $('#fNewCategory').value = ''; if (!(x.category && !categoryNames().includes(x.category))) $('#newCategoryWrap').classList.add('hidden');
+  populateCategories(catsOf(x));
   $('#fDesc').value = state.catalog === 'code' ? (x.description || '') : (x.summary || '');
   $('#codeFields').classList.toggle('hidden', state.catalog !== 'code'); $('#promptFields').classList.toggle('hidden', state.catalog !== 'prompt');
   $('#mediaHeading').textContent = state.catalog === 'prompt' ? 'CONTOH HASIL GAMBAR (OPSIONAL)' : 'GAMBAR PREVIEW (OPSIONAL)';
@@ -144,9 +150,9 @@ function selectItem(i) {
 }
 
 function buildItem() {
-  const old = current()[state.selected] || {}, title = $('#fTitle').value.trim(), category = selectedCategory(), desc = $('#fDesc').value.trim();
+  const old = current()[state.selected] || {}, title = $('#fTitle').value.trim(), categories = selectedCategories(), category = categories[0] || '', desc = $('#fDesc').value.trim();
   const id = old.id || makeUniqueId(title), categoryIndex = old.categoryIndex || String(current().filter(x => x.category === category).length + 1);
-  const x = { ...old, id, title, category, categoryIndex };
+  const x = { ...old, id, title, category, categories, categoryIndex };
   if (state.catalog === 'code') {
     const files = filesFromForm(old);
     x.files = files; x.description = desc || old.description || 'Komponen HTML/CSS/JS'; x.requiresBuild = old.requiresBuild ?? false;
@@ -166,7 +172,8 @@ function buildItem() {
   return x;
 }
 function validate(x) {
-  if (!x.title || !x.category) throw Error('Judul dan kategori wajib diisi.');
+  if (!x.title) throw Error('Judul wajib diisi.');
+  if (!x.categories.length) throw Error('Pilih minimal 1 kategori.');
   if (state.catalog === 'code' && !x.files.some(f => f.code.trim())) throw Error('Isi code HTML belum diisi.');
   if (state.catalog === 'prompt' && !x.prompts.length) throw Error('Isi prompt belum diisi.');
   if (current().some((v, i) => i !== state.selected && v.id === x.id)) throw Error('ID sudah digunakan item lain.');
@@ -208,8 +215,8 @@ async function saveAll() {
 
 function newItem() {
   const x = state.catalog === 'code'
-    ? { id: '', title: '', category: '', categoryIndex: '', description: '', files: [{ lang: 'html', filename: 'index.html', code: '' }], preview: '', previewable: true, requiresBuild: false, source: 'R•CODE CMS', createdAt: new Date().toISOString() }
-    : { id: '', title: '', category: '', categoryIndex: '', summary: '', source: 'R•CODE CMS', raw: '', prompts: [], countLabel: '0 prompt', createdAt: new Date().toISOString() };
+    ? { id: '', title: '', category: '', categories: [], categoryIndex: '', description: '', files: [{ lang: 'html', filename: 'index.html', code: '' }], preview: '', previewable: true, requiresBuild: false, source: 'R•CODE CMS', createdAt: new Date().toISOString() }
+    : { id: '', title: '', category: '', categories: [], categoryIndex: '', summary: '', source: 'R•CODE CMS', raw: '', prompts: [], countLabel: '0 prompt', createdAt: new Date().toISOString() };
   if (state.newRef) { const k = current().indexOf(state.newRef); if (k >= 0) current().splice(k, 1); }
   current().unshift(x); state.newRef = x; state.selected = 0; renderCounts(); selectItem(0); $('#fTitle').focus();
   status('Isi judul, kategori, dan konten, lalu tekan Simpan perubahan.');
@@ -227,6 +234,84 @@ function exportCatalog() { const b = new Blob([JSON.stringify(current(), null, 2
 async function importCatalog(file) {
   try { const a = JSON.parse(await file.text()); if (!Array.isArray(a) || !confirm(`Ganti draft katalog dengan ${a.length} item? (Belum dikirim ke GitHub sampai Anda menekan "Terapkan seluruh katalog".)`)) return; state.data[state.catalog] = a; state.selected = null; state.newRef = null; $('#editorArea').classList.add('hidden'); $('#editorEmpty').classList.remove('hidden'); renderCounts(); renderList(); status('Import menjadi draft. Tekan "Terapkan seluruh katalog" untuk menyimpan.'); }
   catch (e) { alert('Import gagal: ' + e.message); }
+}
+
+// ---- Rapikan kategori otomatis (multi-kategori) ----
+// <cat-rules>
+const CAT_RULES = {
+  code: [
+    { label: 'Navbar & Navigation', like: /nav|menu|dock/i, title: /navbar|navigation|\bnav\b|menu|dock|sidebar|tab ?bar|bottom ?bar/i, code: /<nav[\s>]|class=["'][^"']*\bnav(bar)?\b/i },
+    { label: 'Glassmorphism', like: /glass/i, title: /glass|liquid|frosted|blur/i, code: /backdrop-filter/i },
+    { label: 'Claymorphism & Neumorphism', like: /clay|neumorph/i, title: /clay|neumorph|soft ui/i },
+    { label: 'Cards & Carousel', like: /card|carousel|slider/i, title: /card|carousel|slider|gallery|swiper/i },
+    { label: 'Buttons & Forms', like: /button|\bform/i, title: /button|\bform|input|toggle|switch|checkbox|login|sign ?up|search/i },
+    { label: 'Animation & Effects', like: /effect|animat|motion/i, title: /animat|animasi|effect|particle|parallax|scroll|hover|ripple|gradient|3d|easing|marquee|typing|cursor|reveal/i },
+    { label: 'Landing Page & Full Pages', like: /landing|full ?page|\bpages?\b/i, title: /landing|hero|portfolio|full ?page|website|homepage|template|dashboard/i }
+  ],
+  prompt: [
+    { label: 'Fotografi', like: /foto|photo/i, title: /foto|photo|portrait|potret|cinematic|camera|kamera|lens|studio light|product shot|headshot/i },
+    { label: 'UMKM & Bisnis', like: /umkm|bisnis|business/i, title: /umkm|bisnis|business|marketing|brand|jualan|produk|product|toko|katalog|catalog|iklan|\bads?\b|sales|promosi|packaging|kemasan|olshop/i },
+    { label: 'Image Generation', like: /image|gambar/i, title: /midjourney|image|gambar|illustrat|ilustrasi|dall|flux|seedream|nano banana|render/i },
+    { label: 'Coding & Web', like: /\bcode\b|coding|\bweb/i, title: /\bcode\b|coding|html|css|javascript|react|website|web ?design|developer|debug|\bui\b/i },
+    { label: 'Desain Apparel', like: /apparel|jersey|kaos/i, title: /jersey|apparel|kaos|dtf|sablon|sublim|mockup|baju|konveksi/i },
+    { label: 'Video & Motion', like: /video|motion/i, title: /video|motion|kling|veo|sora|animasi|reel|storyboard/i },
+    { label: 'Logo & Branding', like: /logo|brand/i, title: /logo|branding|brand identity|identitas merek/i },
+    { label: 'Belajar & Edukasi', like: /study|belajar|edu/i, title: /study|belajar|siswa|student|ringkas|ujian|essay|materi|kuliah|learn/i },
+    { label: 'Tulisan & Copywriting', like: /writing|copy|tulis/i, title: /copywriting|caption|artikel|article|blog|email|script|story|cerita|menulis|writing/i }
+  ]
+};
+function suggestCats(x, kind, names) {
+  const head = `${x.title || ''} ${kind === 'code' ? x.description || '' : x.summary || ''}`;
+  const prompts = kind === 'prompt' ? (x.prompts || []) : [];
+  const codeText = kind === 'code' ? (x.files || []).map(f => String(f.code || '').slice(0, 20000)).join('\n') : '';
+  const out = [];
+  for (const r of CAT_RULES[kind]) {
+    let hit = r.title.test(head);
+    if (!hit && r.code) hit = r.code.test(codeText);
+    if (!hit && prompts.length) {
+      const n = prompts.reduce((s, p) => s + (r.title.test(`${p.title || ''} ${String(p.text || '').slice(0, 600)}`) ? 1 : 0), 0);
+      hit = prompts.length === 1 ? n >= 1 : n >= Math.max(3, Math.ceil(prompts.length * 0.15));
+    }
+    if (hit) out.push(names.find(c => r.like.test(c)) || r.label);
+  }
+  return [...new Set(out)];
+}
+function mergeCats(cur, sugg) {
+  const low = new Set(cur.map(c => c.toLowerCase())), add = sugg.filter(c => !low.has(c.toLowerCase()));
+  return [...cur, ...add].slice(0, Math.max(cur.length, 4));
+}
+// </cat-rules>
+function showAutoCat() {
+  if (state.catalog === 'site') { alert('Tersedia untuk Code Library dan Prompt Library.'); return; }
+  if (state.dirty && !confirm('Perubahan item yang belum disimpan akan hilang. Lanjut?')) return;
+  const kind = state.catalog, names = categoryNames();
+  const rows = current().map((x, i) => ({ i, cur: catsOf(x), next: mergeCats(catsOf(x), suggestCats(x, kind, names)) }))
+    .filter(r => r.next.length > r.cur.length || !r.cur.length);
+  const ov = document.createElement('div'); ov.className = 'hist-overlay';
+  ov.innerHTML = `<div class="hist-box"><h3>Rapikan kategori ${titles[kind]}</h3><p class="editor-tip">${rows.length ? `${rows.length} item punya saran kategori tambahan (garis putus-putus = saran baru). Kategori lama tetap dipertahankan. Ketuk untuk menambah/membatalkan, lalu tekan Terapkan.` : 'Semua item sudah punya kategori yang sesuai aturan. Tidak ada saran baru.'}</p><div class="ac-list" id="acList"></div><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="acApply" type="button" ${rows.length ? '' : 'disabled'}>Terapkan &amp; simpan</button><button class="btn ghost" id="acClose" type="button">Tutup</button></div></div>`;
+  document.body.appendChild(ov);
+  const draw = () => {
+    ov.querySelector('#acList').innerHTML = rows.map((r, k) => {
+      const all = [...new Set([...r.cur, ...r.next])];
+      return `<div class="ac-row"><b>${esc(titleOf(current()[r.i]))}</b><div class="cat-chips">${all.map(c => `<button type="button" class="cat-chip ${r.next.includes(c) ? 'on' : ''} ${r.cur.includes(c) ? '' : 'new'}" data-k="${k}" data-c="${esc(c)}">${esc(c)}</button>`).join('') || '<span class="editor-tip">Tanpa kategori. Pilih manual lewat editor.</span>'}</div></div>`;
+    }).join('');
+  };
+  draw();
+  ov.querySelector('#acList').addEventListener('click', e => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    const r = rows[+b.dataset.k], c = b.dataset.c, j = r.next.indexOf(c);
+    if (j >= 0) r.next.splice(j, 1); else r.next.push(c);
+    draw();
+  });
+  ov.querySelector('#acClose').onclick = () => ov.remove();
+  ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+  ov.querySelector('#acApply').onclick = async () => {
+    let n = 0;
+    rows.forEach(r => { if (!r.next.length) return; const x = current()[r.i]; x.categories = [...r.next]; x.category = r.next[0]; n++; });
+    ov.remove(); state.selected = null; $('#editorArea').classList.add('hidden'); $('#editorEmpty').classList.remove('hidden'); renderList();
+    status(`${n} item diperbarui di draft. Konfirmasi untuk menyimpan ke GitHub.`);
+    await saveAll();
+  };
 }
 
 // ---- gambar ----
@@ -308,7 +393,10 @@ $('#exportBtn').onclick = exportCatalog; $('#importBtn').onclick = () => $('#imp
 $('#historyBtn').onclick = showHistory;
 $('#siteFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; uploadSiteImage(f); };
 ['fTitle', 'fDesc', 'fCodeContent', 'fCodeCss', 'fCodeJs', 'fPromptContent', 'fNewCategory'].forEach(id => $('#' + id).addEventListener('input', dirty));
-$('#fCategorySelect').onchange = () => { const isNew = $('#fCategorySelect').value === '__new__'; $('#newCategoryWrap').classList.toggle('hidden', !isNew); if (isNew) $('#fNewCategory').focus(); dirty(); };
+$('#catChips').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) toggleCat(b.dataset.cat); });
+$('#addCatBtn').onclick = addCatFromInput;
+$('#fNewCategory').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addCatFromInput(); } });
+$('#autoCatBtn').onclick = showAutoCat;
 $('#codeFileUpload').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('#fCodeContent').value = await f.text(); dirty(); e.target.value = ''; };
 $('#previewBtn').onclick = () => { const files = filesFromForm(current()[state.selected] || {}); const f = $('#livePreview'); f.classList.remove('hidden'); f.srcdoc = composePreview(files) || '<p style="font:14px sans-serif;padding:20px">Isi code HTML terlebih dahulu.</p>'; };
 $('#mediaFiles').onchange = async e => {

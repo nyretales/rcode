@@ -7,6 +7,8 @@ let activeCategory = 'All', searchTerm = '', shown = PAGE_SIZE, items = [];
 
 const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cleanTitle = t => String(t || '').replace(/^\d+\.\d+\s*/, '');
+const catsOf = x => { const a = Array.isArray(x.categories) ? x.categories.map(v => String(v || '').trim()).filter(Boolean) : []; return a.length ? [...new Set(a)] : (x.category ? [x.category] : []); };
+const catLabel = x => { const c = catsOf(x); return c.slice(0, 2).join(' · ') + (c.length > 2 ? ` +${c.length - 2}` : ''); };
 const isNew = x => x.createdAt && Date.now() - Date.parse(x.createdAt) < 14 * 864e5;
 const newestFirst = a => a.map((x, i) => ({ x, i })).sort((p, q) => (Date.parse(q.x.createdAt) || 0) - (Date.parse(p.x.createdAt) || 0) || p.i - q.i).map(o => o.x);
 
@@ -65,7 +67,7 @@ function setCategory(c) {
   render();
 }
 function buildFilters() {
-  const cats = ['All', ...new Set(items.map(x => x.category))];
+  const cats = ['All', ...new Set(items.flatMap(catsOf))];
   $('#filters').innerHTML = cats.map(c => `<button class="lib-filter" data-cat="${esc(c)}" aria-pressed="${c === 'All'}">${esc(c)}</button>`).join('');
   $('#filters').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) setCategory(b.dataset.cat); });
   const sel = document.createElement('select');
@@ -76,7 +78,7 @@ function buildFilters() {
 }
 
 function render() {
-  const list = items.filter(x => (activeCategory === 'All' || x.category === activeCategory) && `${x.title} ${x.category} ${x.description}`.toLowerCase().includes(searchTerm));
+  const list = items.filter(x => (activeCategory === 'All' || catsOf(x).includes(activeCategory)) && `${x.title} ${catsOf(x).join(' ')} ${x.description}`.toLowerCase().includes(searchTerm));
   const page = list.slice(0, shown);
   $('#count').textContent = `${list.length} dari ${items.length} komponen`;
   $('#grid').innerHTML = (page.length ? page.map(card).join('') : '<div class="lib-empty">Tidak ada komponen yang cocok dengan pencarianmu.</div>') +
@@ -92,13 +94,13 @@ function card(x) {
     ? `<iframe title="Preview ${esc(x.title)}" loading="lazy" sandbox="allow-scripts allow-forms" data-preview-id="${esc(x.id)}"></iframe>`
     : (x.thumbnail ? `<img src="${esc(x.thumbnail)}" alt="${esc(x.title)}" loading="lazy" style="width:100%;height:100%;object-fit:cover">`
       : `<div class="lib-prompt-art"><span>${x.requiresBuild ? 'REACT + VITE PROJECT' : 'INTERACTIVE UI COMPONENT'}</span></div>`);
-  return `<article class="lib-card"><div class="lib-preview">${visual}<span class="lib-preview-label">${x.previewable ? 'LIVE PREVIEW' : 'SOURCE PREVIEW'}</span>${isNew(x) ? '<span class="lib-badge-new">BARU</span>' : ''}</div><div class="lib-card-body"><div class="lib-meta"><span>${esc(x.category)}</span><span>${x.files.length} FILE${x.files.length > 1 ? 'S' : ''}</span></div><h2>${esc(cleanTitle(x.title))}</h2><p>${esc(x.description || 'Komponen antarmuka siap dipelajari dan dikembangkan.')}</p><div class="lib-card-actions"><button class="lib-btn" data-open="${esc(x.id)}">Preview & source ↗</button><button class="lib-btn secondary" data-copy-all="${esc(x.id)}">Copy code</button></div></div></article>`;
+  return `<article class="lib-card"><div class="lib-preview">${visual}<span class="lib-preview-label">${x.previewable ? 'LIVE PREVIEW' : 'SOURCE PREVIEW'}</span>${isNew(x) ? '<span class="lib-badge-new">BARU</span>' : ''}</div><div class="lib-card-body"><div class="lib-meta"><span>${esc(catLabel(x))}</span><span>${x.files.length} FILE${x.files.length > 1 ? 'S' : ''}</span></div><h2>${esc(cleanTitle(x.title))}</h2><p>${esc(x.description || 'Komponen antarmuka siap dipelajari dan dikembangkan.')}</p><div class="lib-card-actions"><button class="lib-btn" data-open="${esc(x.id)}">Preview & source ↗</button><button class="lib-btn secondary" data-copy-all="${esc(x.id)}">Copy code</button></div></div></article>`;
 }
 
 function showCode(id) {
   const x = items.find(i => i.id === id); if (!x) return;
   const u = new URL(location.href); u.searchParams.set('item', id); history.replaceState(null, '', u);
-  $('#modalCat').textContent = x.category;
+  $('#modalCat').textContent = catsOf(x).join(' · ');
   $('#modalTitle').textContent = cleanTitle(x.title);
   $('#modalDesc').textContent = x.description || '';
   const preview = x.previewable

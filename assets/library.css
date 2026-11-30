@@ -190,3 +190,4 @@ body.library-page{
 .lib-split .lib-figure{margin:0}
 .lib-prompt-list.single{grid-template-columns:1fr}
 @media(max-width:760px){.lib-split{grid-template-columns:1fr}.lib-prompt-list{grid-template-columns:1fr}}
+.lib-meta span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lib-meta span:last-child{flex:none}

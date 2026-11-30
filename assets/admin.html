@@ -9,7 +9,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Inter:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/rcode-tokens.css">
-<link rel="stylesheet" href="assets/admin-cms.css?v=3">
+<link rel="stylesheet" href="assets/admin-cms.css?v=4">
 <link rel="stylesheet" href="assets/admin-neu.css?v=1">
 <script src="assets/admin-neu.js?v=1"></script>
 </head>
@@ -85,7 +85,7 @@
                 <span class="list-toggle-copy"><span class="list-kicker">CONTENT MANAGER</span><strong>Daftar Konten <small id="listCountLabel">— item</small></strong><em id="listToggleHint">Buka untuk memilih atau mencari item</em></span>
                 <span class="list-chevron" aria-hidden="true">⌄</span>
               </button>
-              <div class="list-tools"><button id="importBtn" class="text-btn" type="button">↑ Import JSON</button><button id="exportBtn" class="text-btn" type="button">↓ Export JSON</button><button id="historyBtn" class="text-btn" type="button">⟲ Riwayat</button></div><input id="importFile" type="file" accept=".json,application/json" hidden>
+              <div class="list-tools"><button id="importBtn" class="text-btn" type="button">↑ Import JSON</button><button id="exportBtn" class="text-btn" type="button">↓ Export JSON</button><button id="historyBtn" class="text-btn" type="button">⟲ Riwayat</button><button id="autoCatBtn" class="text-btn" type="button">✦ Rapikan kategori</button></div><input id="importFile" type="file" accept=".json,application/json" hidden>
             </div>
             <div id="itemListPanel" class="list-panel hidden">
               <div id="itemList" class="item-list"><div class="empty">Memuat katalog…</div></div>
@@ -100,8 +100,10 @@
             <div id="editorEmpty" class="editor-empty"><div>✳</div><b>Belum ada item dipilih</b><p>Pilih Daftar Konten untuk mengedit item, atau tekan Tambah Item Baru.</p></div>
             <div id="editorArea" class="hidden"><div class="visual-editor">
               <label>Judul<input id="fTitle" placeholder="Masukkan judul konten"></label>
-              <label>Kategori<select id="fCategorySelect"></select></label>
-              <label id="newCategoryWrap" class="hidden">Kategori baru<input id="fNewCategory" placeholder="Tulis nama kategori baru"></label>
+              <div class="cat-field"><span class="cat-label">Kategori <small>(boleh lebih dari 1 · yang pertama = utama)</small></span>
+                <div id="catChips" class="cat-chips"></div>
+                <div class="cat-add"><input id="fNewCategory" placeholder="Kategori baru, lalu Enter atau Tambah"><button id="addCatBtn" class="btn ghost" type="button">Tambah</button></div>
+                <small id="catNote" class="editor-tip"></small></div>
               <label>Deskripsi singkat (tampil di kartu)<input id="fDesc" maxlength="220" placeholder="Opsional. Jika kosong dibuat otomatis"></label>
               <div id="codeFields" class="hidden">
                 <label>Isi Code<textarea id="fCodeContent" rows="14" placeholder="Paste kode HTML di sini..."></textarea></label>
@@ -137,6 +139,6 @@
     <footer>R•CODE CMS <span>·</span> Changes are committed to the private repository.</footer>
   </section>
 </main>
-<script src="assets/admin-cms.js?v=4"></script>
+<script src="assets/admin-cms.js?v=5"></script>
 <script src="assets/admin-pwa.js?v=1"></script>
 </body></html>
